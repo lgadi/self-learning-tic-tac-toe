@@ -32,3 +32,15 @@ test('practice updates memory, saves round-trip and skill checks leave it intact
   TTT.check(restored, 10);
   assert.deepEqual(restored.toJSON(), saved);
 });
+
+test('policy audit checks both sides without training the player', () => {
+  const brain = new TTT.Brain();
+  assert.equal(TTT.unbeatable(brain), false);
+  let seed = 23;
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const choose = board => brain.choose(board, .15, random);
+  for (let i = 0; i < 5000; i++) brain.learn(TTT.game(choose, choose).boards);
+  const before = brain.toJSON();
+  assert.equal(TTT.unbeatable(brain), true);
+  assert.deepEqual(brain.toJSON(), before);
+});

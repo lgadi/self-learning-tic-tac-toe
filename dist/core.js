@@ -80,6 +80,10 @@ const TTT = (() => {
             const mv = this.moveValues(b);
             if (rnd() < explore)
                 return mv[Math.floor(rnd() * mv.length)].i;
+            const picks = this.bestMoves(mv);
+            return picks[Math.floor(rnd() * picks.length)];
+        }
+        bestMoves(mv) {
             let best = -1, picks = [];
             for (const m of mv) {
                 if (m.v > best + 1e-9) {
@@ -89,7 +93,7 @@ const TTT = (() => {
                 else if (Math.abs(m.v - best) <= 1e-9)
                     picks.push(m.i);
             }
-            return picks[Math.floor(rnd() * picks.length)];
+            return picks;
         }
         // Learn from the positions one finished game passed through, last first.
         // Each position's value moves toward what the best reply it knows leaves the player who moved.
@@ -156,7 +160,26 @@ const TTT = (() => {
         }
         return { lost, won, n };
     }
-    return { EMPTY, LINES, winLine, result, toMove, moves, play, canon, Brain, game, randomMove, selfPlay, check };
+    // Audit the learned policy without changing how the player chooses moves.
+    function unbeatable(brain) {
+        function safeAs(side) {
+            const visited = new Set();
+            function safe(board) {
+                const outcome = result(board);
+                if (outcome)
+                    return outcome === side || outcome === 'D';
+                if (visited.has(board))
+                    return true;
+                visited.add(board);
+                const turn = toMove(board);
+                const options = turn === side ? brain.bestMoves(brain.moveValues(board)) : moves(board);
+                return options.every(i => safe(play(board, i, turn)));
+            }
+            return safe(EMPTY);
+        }
+        return safeAs('X') && safeAs('O');
+    }
+    return { unbeatable, EMPTY, LINES, winLine, result, toMove, moves, play, canon, Brain, game, randomMove, selfPlay, check };
 })();
 if (typeof module !== 'undefined')
     module.exports = TTT;

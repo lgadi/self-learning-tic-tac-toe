@@ -44,15 +44,15 @@
         $('board').insertBefore(c, $('strike'));
         cells.push(c);
     }
-    const SX = '<svg class="mx" viewBox="0 0 60 60"><path d="M10 10 L50 50"/><path d="M50 10 L10 50"/></svg>';
-    const SO = '<svg class="mo" viewBox="0 0 60 60"><circle cx="30" cy="30" r="21"/></svg>';
+    const SX = '<span style="color:var(--x)">X</span>';
+    const SO = '<span style="color:var(--o)">O</span>';
     let drawn = TTT.EMPTY;
     function isComputer(p) { return mode === 0 || (mode === 1 && p !== human); }
     function render() {
         const wl = TTT.winLine(board), turn = TTT.toMove(board);
         for (let i = 0; i < 9; i++) {
             const c = cells[i], v = board[i];
-            if (v !== drawn[i] || (v === '.' && c.querySelector('svg')))
+            if (v !== drawn[i])
                 c.innerHTML = v === 'X' ? SX : v === 'O' ? SO : '';
             c.classList.toggle('win', !!(wl && wl.includes(i)));
             c.disabled = over || v !== '.' || isComputer(turn) || busy;
@@ -97,6 +97,7 @@
     function finish() {
         over = true;
         brain.learn(boards);
+        $('message').textContent = 'Simulation online';
         const r = TTT.result(board);
         if (mode === 1) {
             const k = r === 'D' ? 'd' : r === human ? 'w' : 'l';
@@ -108,6 +109,7 @@
         render();
     }
     function place(i) {
+        tone(440 + i * 42);
         const p = TTT.toMove(board);
         board = TTT.play(board, i, p);
         boards.push(board);
@@ -169,27 +171,43 @@
     function train(n) {
         if (busy)
             return;
+        $('message').textContent = 'Simulation online';
         setBusy(true);
         newGame();
         const tally = { X: 0, O: 0, D: 0 };
         let done = 0;
         const step = () => {
-            const t0 = performance.now();
-            while (done < n && performance.now() - t0 < 30) {
-                tally[TTT.selfPlay(brain)]++;
+            const batch = Math.min(n - done, Math.ceil((done + n / 50) / 18));
+            const deadline = performance.now() + 20;
+            for (let i = 0; i < batch; i++) {
+                const game = TTT.game(b => brain.choose(b, .15), b => brain.choose(b, .15));
+                brain.learn(game.boards);
+                board = game.boards[game.boards.length - 1];
+                tally[game.result]++;
                 done++;
+                if (performance.now() >= deadline)
+                    break;
             }
+            if (!reducedMotion || done === n)
+                render();
+            $('status').textContent = 'Simulation / ' + done.toLocaleString();
+            tone(260 + 600 * done / n);
             $('prog').style.width = (done / n * 100) + '%';
             $('trainNote').textContent = `Practising… ${done.toLocaleString()} of ${n.toLocaleString()} games`;
             renderStats(false);
             if (done < n)
-                return setTimeout(step, 0);
+                return setTimeout(step, reducedMotion ? 0 : Math.round(90 / (1 + done * 30 / n)));
             runCheck();
             save();
             renderStats();
             const dr = Math.round(tally.D / n * 100);
             $('trainNote').textContent = `Done. In those ${n.toLocaleString()} games it drew ${dr}% against itself, while still trying a random move now and then.`;
             setBusy(false);
+            newGame();
+            if (TTT.unbeatable(brain)) {
+                typeLine($('message'), 'ALL LINES VERIFIED // PERFECT PLAY ENDS IN A DRAW.');
+                tone(980);
+            }
         };
         step();
     }
@@ -260,6 +278,7 @@
     $('noReset').addEventListener('click', () => $('confirm').classList.remove('on'));
     $('yesReset').addEventListener('click', () => {
         $('confirm').classList.remove('on');
+        $('message').textContent = 'Simulation online';
         brain = new TTT.Brain();
         checks = [];
         record = { w: 0, d: 0, l: 0, seq: [] };
@@ -269,6 +288,74 @@
         newGame();
         $('trainNote').textContent = 'Memory wiped. It knows only the rules again.';
     });
+    // ---- terminal ----
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function typeLine(el, text) {
+        if (reducedMotion) {
+            el.textContent = text;
+            return;
+        }
+        el.textContent = '';
+        let n = 0;
+        const timer = setInterval(() => {
+            if (el.textContent !== text.slice(0, n))
+                return clearInterval(timer);
+            el.textContent = text.slice(0, ++n);
+            if (n >= text.length)
+                clearInterval(timer);
+        }, 26);
+    }
+    let audio;
+    function tone(frequency) {
+        if (!audio || audio.state !== 'running')
+            return;
+        const oscillator = audio.createOscillator(), gain = audio.createGain();
+        oscillator.frequency.value = frequency;
+        gain.gain.setValueAtTime(.035, audio.currentTime);
+        gain.gain.exponentialRampToValueAtTime(.0001, audio.currentTime + .07);
+        oscillator.connect(gain).connect(audio.destination);
+        oscillator.start();
+        oscillator.stop(audio.currentTime + .08);
+    }
+    $('sound').onclick = async () => {
+        audio ?? (audio = new AudioContext());
+        const on = $('sound').getAttribute('aria-pressed') !== 'true';
+        if (on)
+            await audio.resume();
+        else
+            await audio.suspend();
+        $('sound').setAttribute('aria-pressed', String(on));
+        $('sound').textContent = on ? 'Audio on' : 'Audio off';
+        tone(600);
+    };
+    typeLine($('boot'), 'MEMORY CHECK ... OK / READY');
+    const password = $('password');
+    $('prompt').onsubmit = async (event) => {
+        event.preventDefault();
+        const bytes = new TextEncoder().encode(password.value.toLowerCase());
+        password.value = '';
+        password.disabled = true;
+        try {
+            const digest = await crypto.subtle.digest('SHA-256', bytes);
+            const hex = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+            if (hex !== 'fc52fabe94c0e037d2df4498e87481a6438960c9f73d517584a7a5c564535ac4') {
+                $('response').textContent = 'ACCESS DENIED / RETRY';
+                return;
+            }
+            $('gate').hidden = true;
+            $('session').hidden = false;
+            typeLine($('message'), 'ACCESS GRANTED // SIMULATION ONLINE');
+            $('m1').focus();
+        }
+        catch {
+            $('response').textContent = 'HASH UNAVAILABLE / OPEN LOCALLY OR VIA HTTPS';
+        }
+        finally {
+            password.disabled = false;
+            if (!$('gate').hidden)
+                password.focus();
+        }
+    };
     // ---- start ----
     if (!checks.length)
         runCheck();

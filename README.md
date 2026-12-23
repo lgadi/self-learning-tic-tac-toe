@@ -6,7 +6,9 @@ A tic-tac-toe game for zero, one or two players. The computer player starts out 
 
 Download or clone the repository and open `index.html` in a browser. The compiled JavaScript is included in `dist/`, so you can play without installing anything or starting a server. If you edit the TypeScript sources, [rebuild the game](#development) before refreshing the page.
 
-The page loads two fonts from Google Fonts. Without a connection it uses your system font instead and plays the same.
+The offline VECTOR terminal opens with a movie-inspired password prompt. Input is case-insensitive. The page compares a SHA-256 digest locally and never saves the entry. This is a game feature, not access control. Audio is optional and starts muted.
+
+After a practice batch, the terminal checks whether the computer can lose as either side, including every tied move it might choose. This check only controls the completion message. It never feeds moves back to the learner.
 
 ## Play
 

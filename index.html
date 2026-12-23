@@ -3,19 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tic-tac-toe that learns</title>
+<title>VECTOR / Tic-tac-toe</title>
 <meta name="description" content="A tic-tac-toe game for zero, one or two players, with a computer player that starts out knowing only the rules and teaches itself from its own games.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#0d6470,#073d45);--deep:light-dark(#094a53,#052a30);--ink:#f4fbfb;--soft:light-dark(#bfe3e6,#9cc9cd);--tile:light-dark(#f7f4ec,#e9e4d8);--tile2:light-dark(#e6e0d1,#d4cdbd);--x:#ff5b47;--o:#ffc53d;--line:#fff}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:dark;--bg:#020b08;--deep:#071a13;--ink:#86ffc0;--soft:#78b499;--x:#94ffbf;--o:#ffd384;--rule:#286047;--line:#fff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;line-height:1.05;margin:0}
-h1{font-size:clamp(26px,6vw,40px)}
-h2{font-size:20px;margin-bottom:10px}
+
+
 header{padding:14px max(4vw,16px) 4px;display:flex;align-items:center;gap:12px}
 header p{margin:2px 0 0;color:var(--soft);font-size:14px}
 main{display:grid;gap:20px;padding:10px max(4vw,16px) 32px;max-width:1100px;margin:0 auto;grid-template-columns:minmax(0,1fr)}
@@ -32,22 +27,14 @@ button:disabled{opacity:.45;cursor:default}
 .stage{display:grid;gap:12px}
 .housing{background:var(--deep);border-radius:28px;padding:clamp(10px,3vw,18px);box-shadow:inset 0 -6px 0 rgba(0,0,0,.25),0 10px 0 rgba(0,0,0,.18)}
 .board{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,2vw,10px);width:min(100%,460px);margin:0 auto;aspect-ratio:1}
-.cell{position:relative;background:var(--tile);border-radius:18px;border:0;padding:0;box-shadow:inset 0 -6px 0 var(--tile2);display:grid;place-items:center;min-height:0}
+.cell{position:relative;border:0;padding:0;display:grid;place-items:center;min-height:0}
 .cell:not(:disabled):hover{filter:brightness(1.04)}
 .cell:disabled{opacity:1;cursor:default}
-.cell svg{width:68%;height:68%;overflow:visible}
-.mx path{stroke:var(--x);stroke-width:15;stroke-linecap:round;fill:none}
-.mo circle{stroke:var(--o);stroke-width:14;fill:none}
-.mx path,.mo circle{stroke-dasharray:140;stroke-dashoffset:140;animation:draw .28s ease-out forwards}
-.mx path:nth-child(2){animation-delay:.12s}
-@keyframes draw{to{stroke-dashoffset:0}}
-.cell .hint{position:absolute;inset:auto 0 10%;text-align:center;font:700 clamp(13px,3.4vw,17px)/1 Fredoka,sans-serif;color:#2c3e42}
 .cell .hint b{display:inline-block;padding:4px 8px;border-radius:999px;background:rgba(13,100,112,.12)}
 .cell .hint.top b{background:var(--o);color:#3b2a00}
-.cell.win{background:#fff}
+
 .strike{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
 .strike line{stroke:var(--line);stroke-width:2.2;stroke-linecap:round;filter:drop-shadow(0 1px 0 rgba(0,0,0,.35))}
-.status{text-align:center;font-family:Fredoka,sans-serif;font-size:clamp(20px,5vw,26px);font-weight:600;min-height:1.3em}
 .status .x{color:var(--x)}.status .o{color:var(--o)}
 .note{color:var(--soft);font-size:14px;margin:0}
 .panel{background:var(--deep);border-radius:22px;padding:16px}
@@ -68,12 +55,85 @@ button:disabled{opacity:.45;cursor:default}
 .confirm.on{display:flex}
 .toggle{background:transparent;border-color:var(--soft)}
 .hidden{display:none!important}
-@media(prefers-reduced-motion:reduce){.mx path,.mo circle{animation:none;stroke-dashoffset:0}}
+
+body{font:15px/1.5 "Courier New",monospace;background:radial-gradient(ellipse at center,#09241a,transparent 78%),var(--bg);background-attachment:fixed;text-shadow:0 0 9px #56ff9f55}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,#0002 2px 4px);z-index:5}
+[hidden]{display:none!important}
+h1,h2,.big,.status,.cell .hint{font-family:inherit;margin:0;line-height:1.2}
+body{margin:0;color:var(--ink)}
+.cell .hint{position:absolute;bottom:10%;font-size:16px}
+h1,h2,button,.status,.rail{text-transform:uppercase}
+h1{font-size:24px;letter-spacing:.09em}
+h2{font-size:16px;margin-bottom:10px;letter-spacing:.08em}
+header,.rail{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{max-width:1100px;margin:auto;padding-bottom:14px}
+button,input{font:inherit;color:inherit;border:1px solid var(--rule);background:transparent;border-radius:0}
+button{font-size:14px;font-weight:bold}
+button:enabled:hover,button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.panel,.housing,.seg,.rec,.bar,.chart i,.cell .hint b{border-radius:0}
+.panel,.housing{border:1px solid var(--rule);box-shadow:none;background:#04150fc9}
+.seg{padding:0;background:none}
+.board{gap:0;grid-template-rows:repeat(3,1fr)}
+.cell{border-radius:0;background:none;box-shadow:none;font-size:clamp(38px,9vw,82px);text-shadow:0 0 14px currentColor}
+.cell:nth-child(3n+2){border-inline:2px dashed var(--soft)}
+.cell:nth-child(n+4):nth-child(-n+6){border-block:2px dashed var(--soft)}
+.cell:enabled:hover,.cell.win{background:#76ffac20;color:var(--ink)}
+.cell .hint{color:var(--ink)}
+.strike line{stroke-width:.45}
+.status{font-size:17px}
+.chart{height:84px;background:repeating-linear-gradient(transparent 0 20px,#23503d 20px 21px)}
+.chart i{max-width:18px}
+.axis{gap:8px;text-align:center}
+#gate{min-height:100svh;display:grid;place-items:center;padding:5vw}
+.console{width:min(860px,100%)}
+.rail{border-block:1px solid var(--rule);padding:12px 0;letter-spacing:.13em;font-size:12px;color:var(--soft)}
+.rail strong{color:var(--ink)}
+.login{display:grid;grid-template-columns:1.5fr 1fr;align-items:center;gap:7%;padding:clamp(32px,7vw,76px) 0}
+#logo{width:100%;fill:currentColor;filter:drop-shadow(0 0 7px #58fc9b66)}
+.subtitle{letter-spacing:.17em;font-size:13px;margin:12px 0 32px}
+#boot{min-height:1.5em}
+#prompt{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--ink);padding:6px 0}
+input{flex:1;outline:none;border:none;letter-spacing:.2em;font-size:20px;caret-color:var(--ink)}
+#prompt button{padding:6px 10px;min-height:36px}
+#response{min-height:3em;color:var(--o);font-size:13px}
+.scope{width:100%;color:var(--ink);filter:drop-shadow(0 0 5px #70ffac55)}
+.sweep{transform-origin:center;animation:sweep 6s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@media(max-width:650px){.login{grid-template-columns:1fr;gap:16px}.scope{width:130px;margin:auto;grid-row:1}.rail{font-size:10px}.subtitle{font-size:11px}.seg button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.sweep{animation:none}}
 </style>
 </head>
 <body>
-<header>
-<div><h1>Tic-tac-toe that learns</h1><p>The computer starts out knowing only the rules.</p></div>
+<div id="gate">
+<div class="console">
+<div class="rail"><strong>● Link established</strong><span>Node 07 / 1200 baud</span></div>
+<div class="login">
+<div>
+<svg id="logo" viewBox="0 0 35 7" role="img" aria-label="Vector"><path d="M0 0h1v1h-1ZM4 0h1v1h-1ZM0 1h1v1h-1ZM4 1h1v1h-1ZM0 2h1v1h-1ZM4 2h1v1h-1ZM0 3h1v1h-1ZM4 3h1v1h-1ZM0 4h1v1h-1ZM4 4h1v1h-1ZM1 5h1v1h-1ZM3 5h1v1h-1ZM2 6h1v1h-1ZM6 0h1v1h-1ZM7 0h1v1h-1ZM8 0h1v1h-1ZM9 0h1v1h-1ZM10 0h1v1h-1ZM6 1h1v1h-1ZM6 2h1v1h-1ZM6 3h1v1h-1ZM7 3h1v1h-1ZM8 3h1v1h-1ZM9 3h1v1h-1ZM6 4h1v1h-1ZM6 5h1v1h-1ZM6 6h1v1h-1ZM7 6h1v1h-1ZM8 6h1v1h-1ZM9 6h1v1h-1ZM10 6h1v1h-1ZM13 0h1v1h-1ZM14 0h1v1h-1ZM15 0h1v1h-1ZM16 0h1v1h-1ZM12 1h1v1h-1ZM12 2h1v1h-1ZM12 3h1v1h-1ZM12 4h1v1h-1ZM12 5h1v1h-1ZM13 6h1v1h-1ZM14 6h1v1h-1ZM15 6h1v1h-1ZM16 6h1v1h-1ZM18 0h1v1h-1ZM19 0h1v1h-1ZM20 0h1v1h-1ZM21 0h1v1h-1ZM22 0h1v1h-1ZM20 1h1v1h-1ZM20 2h1v1h-1ZM20 3h1v1h-1ZM20 4h1v1h-1ZM20 5h1v1h-1ZM20 6h1v1h-1ZM25 0h1v1h-1ZM26 0h1v1h-1ZM27 0h1v1h-1ZM24 1h1v1h-1ZM28 1h1v1h-1ZM24 2h1v1h-1ZM28 2h1v1h-1ZM24 3h1v1h-1ZM28 3h1v1h-1ZM24 4h1v1h-1ZM28 4h1v1h-1ZM24 5h1v1h-1ZM28 5h1v1h-1ZM25 6h1v1h-1ZM26 6h1v1h-1ZM27 6h1v1h-1ZM30 0h1v1h-1ZM31 0h1v1h-1ZM32 0h1v1h-1ZM33 0h1v1h-1ZM30 1h1v1h-1ZM34 1h1v1h-1ZM30 2h1v1h-1ZM34 2h1v1h-1ZM30 3h1v1h-1ZM31 3h1v1h-1ZM32 3h1v1h-1ZM33 3h1v1h-1ZM30 4h1v1h-1ZM32 4h1v1h-1ZM30 5h1v1h-1ZM33 5h1v1h-1ZM30 6h1v1h-1ZM34 6h1v1h-1Z"/></svg>
+<div class="subtitle">STRATEGIC SIMULATION SYSTEM</div>
+<p id="boot">&nbsp;</p>
+<form id="prompt">
+<label for="password">&gt; PASSWORD</label>
+<input id="password" type="password" autocomplete="off" required autofocus spellcheck="false">
+<button>Enter ↵</button>
+</form>
+<div id="response" role="status"></div>
+</div>
+<svg class="scope" viewBox="-110 -110 220 220" aria-hidden="true">
+<g fill="none" stroke="currentColor" stroke-width=".6">
+<circle r="103" stroke-dasharray="1 4"/><circle r="96"/>
+<g opacity=".5"><circle r="72"/><circle r="48"/><circle r="24"/>
+<path d="M-100 0H100M0-100V100M-68-68L68 68M-68 68L68-68"/></g>
+<g class="sweep"><path fill="currentColor" opacity=".12" d="M0 0L48-83A96 96 0 0 1 96 0Z"/><path d="M0 0H96" stroke-width="1.5"/></g></g>
+<g fill="currentColor"><circle cx="-37" cy="28" r="2"/><circle cx="45" cy="-30" r="3"/><circle cx="53" cy="-22" r="1.5"/><circle r="2"/></g>
+</svg>
+</div>
+<div class="rail"><span>Restricted access</span><span>VEC–83 / REV 1.0</span></div>
+</div>
+</div>
+<div id="session" hidden>
+<header><div><h1>Vector / Tic-tac-toe</h1><p id="message" role="status">Simulation online</p></div>
+<button id="sound" aria-pressed="false">Audio off</button>
 </header>
 <main>
 <section class="stage">
@@ -101,7 +161,7 @@ button:disabled{opacity:.45;cursor:default}
 
 <section>
   <div class="panel" id="trainPanel">
-    <h2>Practice against itself</h2>
+    <h2>Self-play simulation</h2>
     <div class="row">
       <button id="watch" style="flex:1 1 140px">Watch one game</button>
       <button id="t100">100 games</button>
@@ -113,7 +173,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 
   <div class="panel">
-    <h2>What it has learned</h2>
+    <h2>Learning telemetry</h2>
     <div class="nums">
       <div><div class="big" id="nGames">0</div><small>games learned from</small></div>
       <div><div class="big" id="nPos">0</div><small>positions it knows</small></div>
@@ -124,7 +184,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 
   <div class="panel">
-    <h2>You against the computer</h2>
+    <h2>Operator record</h2>
     <div class="nums">
       <div><div class="big" id="rW">0</div><small>you won</small></div>
       <div><div class="big" id="rD">0</div><small>draws</small></div>
@@ -144,6 +204,7 @@ button:disabled{opacity:.45;cursor:default}
   </div>
 </section>
 </main>
+</div>
 <script src="dist/core.js"></script>
 <script src="dist/app.js"></script>
 </body>
