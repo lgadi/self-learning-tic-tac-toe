@@ -21,16 +21,18 @@
     };
     // ---- state ----
     const saved = store.get() ?? {};
+    let unlocked = saved.unlocked ?? false;
     let brain = new TTT.Brain(saved.brain);
     let checks = saved.checks || []; // [{g, lost}]
     let record = saved.record || { w: 0, d: 0, l: 0, seq: [] };
     let mode = 1, human = 'X', board = TTT.EMPTY, boards = [], over = false, thinking = false;
     let busy = false, token = 0, saveTimer = 0;
-    function snapshot() { return { brain: brain.toJSON(), checks: checks.slice(-60), record }; }
+    function snapshot() { return { unlocked, brain: brain.toJSON(), checks: checks.slice(-60), record }; }
     function save() {
         clearTimeout(saveTimer);
         saveTimer = setTimeout(() => {
             store.set(snapshot());
+            saveTimer = 0;
         }, 600);
     }
     // ---- board ----
@@ -107,6 +109,7 @@
         save();
         renderStats();
         render();
+        checkFinale();
     }
     function place(i) {
         tone(440 + i * 42);
@@ -159,7 +162,7 @@
     // ---- practice ----
     function setBusy(b) {
         busy = b;
-        for (const id of ['watch', 't100', 't1000', 't5000', 'reset', 'm0', 'm1', 'm2', 'newGame'])
+        for (const id of ['replay', 'watch', 't100', 't1000', 't5000', 'reset', 'm0', 'm1', 'm2', 'newGame'])
             $(id).toggleAttribute('disabled', b);
         render();
     }
@@ -204,10 +207,7 @@
             $('trainNote').textContent = `Done. In those ${n.toLocaleString()} games it drew ${dr}% against itself, while still trying a random move now and then.`;
             setBusy(false);
             newGame();
-            if (TTT.unbeatable(brain)) {
-                typeLine($('message'), 'ALL LINES VERIFIED // PERFECT PLAY ENDS IN A DRAW.');
-                tone(980);
-            }
+            checkFinale();
         };
         step();
     }
@@ -241,6 +241,9 @@
     }
     // ---- stats ----
     function renderStats(full = true) {
+        const level = unlocked ? 5 : 5 - Math.min(3, Math.floor(brain.size() / 150));
+        $('level').textContent = 'DEFCON ' + level;
+        $('replay').hidden = !unlocked;
         $('nGames').textContent = brain.games.toLocaleString();
         $('nPos').textContent = brain.size().toLocaleString();
         if (!full)
@@ -279,6 +282,7 @@
     $('yesReset').addEventListener('click', () => {
         $('confirm').classList.remove('on');
         $('message').textContent = 'Simulation online';
+        unlocked = false;
         brain = new TTT.Brain();
         checks = [];
         record = { w: 0, d: 0, l: 0, seq: [] };
@@ -328,6 +332,21 @@
         $('sound').textContent = on ? 'Audio on' : 'Audio off';
         tone(600);
     };
+    const playFinale = createFinale(tone, () => setMode(1), reducedMotion);
+    function checkFinale() {
+        if (unlocked || !TTT.unbeatable(brain))
+            return;
+        unlocked = true;
+        store.set(snapshot());
+        renderStats();
+        playFinale();
+    }
+    $('replay').onclick = () => {
+        if (!busy && unlocked)
+            playFinale();
+    };
+    window.addEventListener('pagehide', () => { if (saveTimer)
+        store.set(snapshot()); });
     typeLine($('boot'), 'MEMORY CHECK ... OK / READY');
     const password = $('password');
     $('prompt').onsubmit = async (event) => {
@@ -346,6 +365,7 @@
             $('session').hidden = false;
             typeLine($('message'), 'ACCESS GRANTED // SIMULATION ONLINE');
             $('m1').focus();
+            checkFinale();
         }
         catch {
             $('response').textContent = 'HASH UNAVAILABLE / OPEN LOCALLY OR VIA HTTPS';

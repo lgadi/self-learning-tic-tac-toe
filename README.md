@@ -8,7 +8,13 @@ Download or clone the repository and open `index.html` in a browser. The compile
 
 The offline VECTOR terminal opens with a movie-inspired password prompt. Input is case-insensitive. The page compares a SHA-256 digest locally and never saves the entry. This is a game feature, not access control. Audio is optional and starts muted.
 
-After a practice batch, the terminal checks whether the computer can lose as either side, including every tied move it might choose. This check only controls the completion message. It never feeds moves back to the learner.
+## VECTOR finale
+
+Choose **0 players** and run a practice batch, or keep playing normally. The DEFCON display advances as the learner encounters more positions. After a game, a practice batch or login, VECTOR checks every possible opposing reply and every tied choice it might make as X and O. The check never trains the computer. Once neither side can beat it, DEFCON reaches 1 and the finale plays automatically.
+
+The four fictional conflict scenarios are scripted. Use **Skip sequence** or Escape to jump to the decision. Reduced-motion mode opens the decision immediately and offers a static review. With audio enabled, narration uses an English voice if one is installed locally.
+
+**Play again** opens a one-player game. **Terminate session** returns to the password prompt. The **Replay finale** button stays unlocked in this browser until you wipe the learner's memory. DEFCON returns to 5 after the finale.
 
 ## Play
 
@@ -59,6 +65,7 @@ Run the build again after source changes and commit the generated JavaScript in 
 
 - `index.html` contains the page and its styles.
 - `src/core.ts` implements the rules, learning player and practice games independently of the page.
+- `src/finale.ts` controls the simulation sequence, narration and replay.
 - `src/app.ts` handles the board, controls, statistics and browser storage.
 
 ## GitHub Actions

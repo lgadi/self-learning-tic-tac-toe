@@ -101,6 +101,21 @@ input{flex:1;outline:none;border:none;letter-spacing:.2em;font-size:20px;caret-c
 @keyframes sweep{to{transform:rotate(360deg)}}
 @media(max-width:650px){.login{grid-template-columns:1fr;gap:16px}.scope{width:130px;margin:auto;grid-row:1}.rail{font-size:10px}.subtitle{font-size:11px}.seg button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.sweep{animation:none}}
+#finale{width:min(94vw,960px);max-height:94dvh;border:1px solid var(--rule);background:radial-gradient(ellipse,#09241a,#020b08);color:var(--ink);padding:clamp(14px,3vw,36px);box-shadow:0 0 60px #000}
+#finale::backdrop{background:#010805ed}
+#finale .rail{letter-spacing:.08em}
+#readout{white-space:pre-line;font-size:clamp(15px,2.4vw,24px);line-height:1.65;min-height:7em;margin:1em 0}
+#readout:after{content:"▮";animation:blink 1s steps(2) infinite}
+#world{display:block;width:100%;max-height:44vh;background:linear-gradient(#20604155 1px,transparent 1px),linear-gradient(90deg,#20604155 1px,transparent 1px);background-size:5% 10%}
+#world + #readout{color:var(--o)}
+#world:not([hidden]) + #readout{min-height:3.3em}
+#routes path{fill:none;stroke-width:2;stroke-dasharray:1;animation:flight var(--speed) linear both}
+#routes circle{transform-box:fill-box;transform-origin:center;animation:impact .85s var(--speed) both}
+#actions button{flex:1}
+@keyframes flight{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes impact{from{transform:scale(.05);opacity:1}to{transform:scale(2);opacity:0}}
+@keyframes blink{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#readout:after,#routes path,#routes circle{animation:none}}
 </style>
 </head>
 <body>
@@ -133,7 +148,9 @@ input{flex:1;outline:none;border:none;letter-spacing:.2em;font-size:20px;caret-c
 </div>
 <div id="session" hidden>
 <header><div><h1>Vector / Tic-tac-toe</h1><p id="message" role="status">Simulation online</p></div>
-<button id="sound" aria-pressed="false">Audio off</button>
+<div class="row"><strong id="level">DEFCON 5</strong>
+<button id="replay" hidden>Replay finale</button>
+<button id="sound" aria-pressed="false">Audio off</button></div>
 </header>
 <main>
 <section class="stage">
@@ -205,6 +222,25 @@ input{flex:1;outline:none;border:none;letter-spacing:.2em;font-size:20px;caret-c
 </section>
 </main>
 </div>
+<dialog id="finale" aria-labelledby="phase">
+  <div class="rail"><strong id="phase"></strong><span id="alertLevel"></span></div>
+  <svg id="world" hidden viewBox="0 0 800 360" role="img" aria-label="Fictional conflict simulation with intersecting trajectories">
+    <g fill="#113e30" stroke="#62c897" stroke-width="1.3" stroke-linejoin="round">
+      <path d="M24 78L62 51 104 61 145 43 176 56 215 43 248 75 223 91 244 107 206 117 179 143 172 168 150 151 138 165 172 197 134 174 97 129 85 96 59 85 28 100 40 84Z"/>
+      <path d="M172 193L200 182 234 193 245 210 282 222 267 259 241 265 219 310 223 335 201 315 198 271 178 249 159 218Z M244 32L321 22 306 62 269 88 260 56Z"/>
+      <path d="M349 148L368 118 409 111 445 128 470 174 497 171 467 212 469 240 442 285 416 290 399 231 404 211 365 211 341 184Z M487 244L499 228 492 262 482 272Z"/>
+      <path d="M342 110L366 90 387 93 375 71 415 44 446 62 472 46 519 54 557 32 608 44 637 37 680 55 749 51 772 71 721 85 703 116 679 100 653 148 622 157 630 195 603 172 583 151 557 193 536 152 501 142 513 163 480 175 449 125 413 107 401 125 389 105 352 126Z M330 74L344 84 340 100 324 95Z M689 142L712 116 704 137Z"/>
+      <path d="M624 258L666 232 691 242 706 222 737 274 714 305 683 281 633 292Z M753 317L778 293 770 317 750 330Z M601 198L645 220 676 213 659 230 628 221Z M701 201L744 218 715 222Z"/>
+    </g>
+    <g id="routes"></g>
+  </svg>
+  <div id="readout"></div>
+  <div class="rail"><span id="counter"></span><button id="skip">Skip sequence</button></div>
+  <div id="actions" class="row" hidden>
+    <button id="again">Play again</button><button id="review">Review simulations</button><button id="logout">Terminate session</button>
+  </div>
+</dialog>
+<script src="dist/finale.js"></script>
 <script src="dist/core.js"></script>
 <script src="dist/app.js"></script>
 </body>
