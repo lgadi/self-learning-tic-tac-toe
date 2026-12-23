@@ -4,7 +4,7 @@ A tic-tac-toe game for zero, one or two players. The computer player starts out 
 
 ## Run it
 
-Download or clone the repository and open `index.html` in a browser. There is nothing to install or build.
+Download or clone the repository and open `index.html` in a browser. The compiled JavaScript is included in `dist/`, so you can play without installing anything or starting a server. If you edit the TypeScript sources, [rebuild the game](#development) before refreshing the page.
 
 The page loads two fonts from Google Fonts. Without a connection it uses your system font instead and plays the same.
 
@@ -43,8 +43,22 @@ These are averages over 20 separate learners, each playing 1,000 games against a
 
 After 5,000 practice games, a check of every possible line of play found no way to beat any of the 20 learners.
 
-## Files
+## Development
 
-- `index.html`: the page and its styles
-- `core.js`: the rules, the learning player and the practice games, with no dependency on the page
-- `app.js`: the board, the controls, the statistics and saving
+Edit the strict TypeScript sources in `src/`. With Node.js 24 or newer and npm installed, run:
+
+```sh
+npm ci
+npm test
+npm run build
+```
+
+Run the build again after source changes and commit the generated JavaScript in `dist/` alongside the sources. The page loads classic scripts in order, so you can open it directly from disk. To share a playable copy, keep `index.html` and the `dist/` folder together.
+
+- `index.html` contains the page and its styles.
+- `src/core.ts` implements the rules, learning player and practice games independently of the page.
+- `src/app.ts` handles the board, controls, statistics and browser storage.
+
+## GitHub Actions
+
+Every push and pull request runs type checking and tests against the TypeScript sources. Once they pass, the workflow builds the game and uploads a `self-learning-tic-tac-toe` artifact. Download it from the workflow run in the Actions tab, extract the ZIP, and open `index.html`. The workflow leaves the repository unchanged.

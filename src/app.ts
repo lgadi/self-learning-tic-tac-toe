@@ -1,20 +1,32 @@
 {
-const $ = id => document.getElementById(id);
+type Mode = 0 | 1 | 2;
+type Score = 'w' | 'd' | 'l';
+interface SavedGame {
+  brain: BrainData;
+  checks: { g: number; lost: number }[];
+  record: Record<Score, number> & { seq: Score[] };
+}
+
+function $(id: string) {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing element #${id}`);
+  return element;
+}
 const KEY = 'ttt-learner-v1';
 const store = {
-  get() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
-  set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
+  get(): SavedGame | null { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
+  set(v: SavedGame) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} }
 };
 
 // ---- state ----
-let saved = store.get() || {};
+const saved: Partial<SavedGame> = store.get() ?? {};
 let brain = new TTT.Brain(saved.brain);
 let checks = saved.checks || [];          // [{g, lost}]
-let record = saved.record || { w: 0, d: 0, l: 0, seq: [] };
-let mode = 1, human = 'X', board = TTT.EMPTY, boards = [], over = false, thinking = false;
+let record: SavedGame['record'] = saved.record || { w: 0, d: 0, l: 0, seq: [] };
+let mode: Mode = 1, human: Player = 'X', board: Board = TTT.EMPTY, boards: Board[] = [], over = false, thinking = false;
 let busy = false, token = 0, saveTimer = 0;
 
-function snapshot() { return { brain: brain.toJSON(), checks: checks.slice(-60), record }; }
+function snapshot(): SavedGame { return { brain: brain.toJSON(), checks: checks.slice(-60), record }; }
 function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
@@ -23,7 +35,7 @@ function save() {
 }
 
 // ---- board ----
-const cells = [];
+const cells: HTMLButtonElement[] = [];
 for (let i = 0; i < 9; i++) {
   const c = document.createElement('button');
   c.className = 'cell'; c.id = 'c' + i; c.setAttribute('aria-label', 'Square ' + (i + 1));
@@ -34,7 +46,7 @@ const SX = '<svg class="mx" viewBox="0 0 60 60"><path d="M10 10 L50 50"/><path d
 const SO = '<svg class="mo" viewBox="0 0 60 60"><circle cx="30" cy="30" r="21"/></svg>';
 let drawn = TTT.EMPTY;
 
-function isComputer(p) { return mode === 0 || (mode === 1 && p !== human); }
+function isComputer(p: Player) { return mode === 0 || (mode === 1 && p !== human); }
 
 function render() {
   const wl = TTT.winLine(board), turn = TTT.toMove(board);
@@ -52,18 +64,18 @@ function render() {
     for (const m of mv) {
       const d = document.createElement('span');
       d.className = 'hint' + (m.v >= best - 1e-9 ? ' top' : '');
-      const b = document.createElement('b'); b.textContent = Math.round(m.v * 100); d.append(b);
+      const b = document.createElement('b'); b.textContent = String(Math.round(m.v * 100)); d.append(b);
       cells[m.i].append(d);
     }
   }
   const sv = $('strike');
   if (wl) {
-    const p = i => [(i % 3) * 10 + 5, Math.floor(i / 3) * 10 + 5];
+    const p = (i: number) => [(i % 3) * 10 + 5, Math.floor(i / 3) * 10 + 5];
     const [a, b] = [p(wl[0]), p(wl[2])];
     sv.innerHTML = `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`;
   } else sv.innerHTML = '';
   const r = TTT.result(board), st = $('status');
-  const mark = p => `<span class="${p.toLowerCase()}">${p}</span>`;
+  const mark = (p: Player) => `<span class="${p.toLowerCase()}">${p}</span>`;
   if (r === 'D') st.innerHTML = 'Draw';
   else if (r) st.innerHTML = mode === 1 ? (r === human ? 'You win!' : 'The computer wins') : mark(r) + ' wins';
   else if (mode === 1) st.innerHTML = turn === human ? `Your turn (${mark(turn)})` : 'Computer is thinking…';
@@ -82,13 +94,13 @@ function finish() {
   save(); renderStats(); render();
 }
 
-function place(i) {
+function place(i: number) {
   const p = TTT.toMove(board);
   board = TTT.play(board, i, p); boards.push(board);
   if (TTT.result(board)) finish(); else { render(); maybeComputer(); }
 }
 
-function humanMove(i) {
+function humanMove(i: number) {
   if (over || busy || board[i] !== '.' || isComputer(TTT.toMove(board))) return;
   place(i);
 }
@@ -105,14 +117,14 @@ function newGame() {
   render(); maybeComputer();
 }
 
-function setMode(m) {
+function setMode(m: Mode) {
   mode = m;
-  for (const k of [0, 1, 2]) $('m' + k).setAttribute('aria-pressed', String(k === m));
+  for (const k of [0, 1, 2] as const) $('m' + k).setAttribute('aria-pressed', String(k === m));
   $('side1').classList.toggle('hidden', m !== 1);
   $('trainPanel').classList.toggle('hidden', m !== 0);
   newGame();
 }
-function setHuman(p) {
+function setHuman(p: Player) {
   human = p;
   $('asX').setAttribute('aria-pressed', String(p === 'X'));
   $('asO').setAttribute('aria-pressed', String(p === 'O'));
@@ -120,19 +132,19 @@ function setHuman(p) {
 }
 
 // ---- practice ----
-function setBusy(b) {
+function setBusy(b: boolean) {
   busy = b;
-  for (const id of ['watch', 't100', 't1000', 't5000', 'reset', 'm0', 'm1', 'm2', 'newGame']) $(id).disabled = b;
+  for (const id of ['watch', 't100', 't1000', 't5000', 'reset', 'm0', 'm1', 'm2', 'newGame']) $(id).toggleAttribute('disabled', b);
   render();
 }
 function runCheck() {
   const c = TTT.check(brain, 200);
   checks.push({ g: brain.games, lost: c.lost }); checks = checks.slice(-60);
 }
-function train(n) {
+function train(n: number) {
   if (busy) return;
   setBusy(true); newGame();
-  const startG = brain.games, tally = { X: 0, O: 0, D: 0 };
+  const tally = { X: 0, O: 0, D: 0 };
   let done = 0;
   const step = () => {
     const t0 = performance.now();
@@ -169,19 +181,19 @@ function renderStats(full = true) {
   $('nPos').textContent = brain.size().toLocaleString();
   if (!full) return;
   const last = checks[checks.length - 1];
-  $('nLoss').textContent = last ? last.lost : '–';
+  $('nLoss').textContent = last ? String(last.lost) : '–';
   const pts = checks.length ? checks : [];
   const max = Math.max(20, ...pts.map(c => c.lost));
   $('chart').innerHTML = pts.map(c => `<i class="${c.lost === 0 ? 'zero' : ''}" style="height:${Math.max(2, c.lost / max * 100)}%" title="${c.g} games: ${c.lost} lost"></i>`).join('');
   $('axL').textContent = pts.length ? pts[0].g.toLocaleString() + ' games' : 'start';
   $('axR').textContent = pts.length > 1 ? pts[pts.length - 1].g.toLocaleString() : '';
-  $('rW').textContent = record.w; $('rD').textContent = record.d; $('rL').textContent = record.l;
+  $('rW').textContent = String(record.w); $('rD').textContent = String(record.d); $('rL').textContent = String(record.l);
   const col = { w: 'var(--o)', d: 'var(--soft)', l: 'var(--x)' };
   $('recBar').innerHTML = (record.seq || []).map(k => `<span style="flex:1;background:${col[k]}"></span>`).join('');
 }
 
 // ---- controls ----
-for (const k of [0, 1, 2]) $('m' + k).addEventListener('click', () => setMode(k));
+for (const k of [0, 1, 2] as const) $('m' + k).addEventListener('click', () => setMode(k));
 $('asX').addEventListener('click', () => setHuman('X'));
 $('asO').addEventListener('click', () => setHuman('O'));
 $('newGame').addEventListener('click', newGame);
@@ -206,6 +218,6 @@ $('yesReset').addEventListener('click', () => {
 if (!checks.length) runCheck();
 setMode(mode);
 $('asX').setAttribute('aria-pressed', String(human === 'X'));
-$('asO').setAttribute('aria-pressed', String(human === 'O'));
+$('asO').setAttribute('aria-pressed', String(human !== 'X'));
 renderStats();
 }

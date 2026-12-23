@@ -1,3 +1,12 @@
+type Player = 'X' | 'O';
+type Outcome = Player | 'D';
+type Board = string;
+type ChooseMove = (board: Board) => number;
+interface BrainData {
+  v: Record<string, [number, number]>;
+  games: number;
+}
+
 /* Tic-tac-toe rules and a self-taught player.
    The player knows only the rules: legal moves and how a game ends.
    It learns a value for each position it has seen from its own games. */
@@ -10,31 +19,35 @@ const TTT = (() => {
   ];
   const EMPTY = '.........';
 
-  function winLine(b) {
+  function winLine(b: Board) {
     for (const l of LINES) if (b[l[0]] !== '.' && b[l[0]] === b[l[1]] && b[l[1]] === b[l[2]]) return l;
     return null;
   }
   // 'X', 'O', 'D' (draw) or null (game on)
-  function result(b) {
+  function result(b: Board): Outcome | null {
     const l = winLine(b);
-    if (l) return b[l[0]];
+    if (l) return b[l[0]] as Player;
     return b.includes('.') ? null : 'D';
   }
-  function toMove(b) {
+  function toMove(b: Board): Player {
     let x = 0, o = 0;
     for (const c of b) { if (c === 'X') x++; else if (c === 'O') o++; }
     return x === o ? 'X' : 'O';
   }
-  function moves(b) { const m = []; for (let i = 0; i < 9; i++) if (b[i] === '.') m.push(i); return m; }
-  function play(b, i, p) { return b.slice(0, i) + p + b.slice(i + 1); }
-  function canon(b) {
+  function moves(b: Board) { const m = []; for (let i = 0; i < 9; i++) if (b[i] === '.') m.push(i); return m; }
+  function play(b: Board, i: number, p: Player) { return b.slice(0, i) + p + b.slice(i + 1); }
+  function canon(b: Board) {
     let best = null;
     for (const s of SYM) { let t = ''; for (let i = 0; i < 9; i++) t += b[s[i]]; if (best === null || t < best) best = t; }
-    return best;
+    return best!;
   }
 
   class Brain {
-    constructor(data) {
+    V: Map<string, number>;
+    N: Map<string, number>;
+    games: number;
+
+    constructor(data?: BrainData) {
       this.V = new Map();   // canonical position -> chance the player who just moved does well (0..1)
       this.N = new Map();   // how often each position has been learned from
       this.games = 0;
@@ -42,7 +55,7 @@ const TTT = (() => {
       if (data && data.games) this.games = data.games;
     }
     // Value of a position for the player who just moved into it.
-    value(b) {
+    value(b: Board): number {
       const r = result(b);
       if (r === 'D') return 0.5;
       if (r) return 1;          // the move that made the line won
@@ -50,14 +63,14 @@ const TTT = (() => {
       return v === undefined ? 0.5 : v;
     }
     // Values of every legal move for the player to move.
-    moveValues(b) {
+    moveValues(b: Board) {
       const p = toMove(b);
       return moves(b).map(i => ({ i, v: this.value(play(b, i, p)) }));
     }
-    choose(b, explore = 0, rnd = Math.random) {
+    choose(b: Board, explore = 0, rnd = Math.random) {
       const mv = this.moveValues(b);
       if (rnd() < explore) return mv[Math.floor(rnd() * mv.length)].i;
-      let best = -1, picks = [];
+      let best = -1, picks: number[] = [];
       for (const m of mv) {
         if (m.v > best + 1e-9) { best = m.v; picks = [m.i]; }
         else if (Math.abs(m.v - best) <= 1e-9) picks.push(m.i);
@@ -66,7 +79,7 @@ const TTT = (() => {
     }
     // Learn from the positions one finished game passed through, last first.
     // Each position's value moves toward what the best reply it knows leaves the player who moved.
-    learn(boards) {
+    learn(boards: Board[]) {
       for (let k = boards.length - 1; k >= 0; k--) {
         const b = boards[k];
         if (result(b)) continue;
@@ -76,7 +89,7 @@ const TTT = (() => {
         const target = 1 - best;
         const key = canon(b);
         const n = (this.N.get(key) || 0) + 1;
-        const old = this.V.has(key) ? this.V.get(key) : 0.5;
+        const old = this.V.get(key) ?? 0.5;
         const a = Math.max(0.15, 1 / n);
         this.V.set(key, old + a * (target - old));
         this.N.set(key, n);
@@ -84,33 +97,33 @@ const TTT = (() => {
       this.games++;
     }
     size() { return this.V.size; }
-    toJSON() {
-      const v = {};
+    toJSON(): BrainData {
+      const v: BrainData['v'] = {};
       for (const [k, x] of this.V) v[k] = [Math.round(x * 10000) / 10000, Math.min(this.N.get(k) || 1, 999)];
       return { v, games: this.games };
     }
   }
 
   // One game between two move-choosers; returns { boards, result }.
-  function game(chooseX, chooseO) {
+  function game(chooseX: ChooseMove, chooseO: ChooseMove) {
     let b = EMPTY; const boards = [];
     while (!result(b)) {
       const p = toMove(b);
       const i = (p === 'X' ? chooseX : chooseO)(b);
       b = play(b, i, p); boards.push(b);
     }
-    return { boards, result: result(b) };
+    return { boards, result: result(b)! };
   }
-  const randomMove = (b, rnd = Math.random) => { const m = moves(b); return m[Math.floor(rnd() * m.length)]; };
+  const randomMove = (b: Board, rnd = Math.random) => { const m = moves(b); return m[Math.floor(rnd() * m.length)]; };
 
   // Self-play training: both sides are the same brain, trying a random move now and then.
-  function selfPlay(brain, explore = 0.15) {
+  function selfPlay(brain: Brain, explore = 0.15) {
     const g = game(b => brain.choose(b, explore), b => brain.choose(b, explore));
     brain.learn(g.boards);
     return g.result;
   }
   // Skill check against a player that moves at random. Nothing is learned.
-  function check(brain, n = 100) {
+  function check(brain: Brain, n = 100) {
     let lost = 0, won = 0;
     for (let k = 0; k < n; k++) {
       const asX = k % 2 === 0;
@@ -123,4 +136,5 @@ const TTT = (() => {
 
   return { EMPTY, LINES, winLine, result, toMove, moves, play, canon, Brain, game, randomMove, selfPlay, check };
 })();
+declare const module: { exports: typeof TTT };
 if (typeof module !== 'undefined') module.exports = TTT;

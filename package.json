@@ -1,0 +1,9 @@
+{
+  "name": "self-learning-tic-tac-toe",
+  "private": true,
+  "scripts": {
+    "test": "tsc --noEmit && node --test tests/*.test.cjs",
+    "build": "tsc"
+  },
+  "devDependencies": { "typescript": "5.9.3" }
+}
